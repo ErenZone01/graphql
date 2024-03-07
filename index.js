@@ -1,3 +1,7 @@
+// const credentials = {
+//     username: "mandaw",
+//     password: "Capoute@21"
+// };
 const credentials = {
     username: "bsall",
     password: "Coumba98@"
@@ -63,7 +67,7 @@ const GraphqlData = () => {
     })
     .then(response => response.json())
     .then(data =>{
-        console.log('Reponse GraphQL:', data)
+        console.log('Reponse GraphQL:', data.data.user[0])
     })
     .catch(error =>{
         console.error('Erreur lors de la requête GraphQL:', error)
