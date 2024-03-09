@@ -10,30 +10,42 @@ const graphqlQueryUser = `
         id,
         login
     }  
+    transaction(where:{type : {_eq : xp} }){
+        id,
+        type,
+        amount,
+        objectId,
+        userId,
+        path,
+        eventId
+    }  
+    progress(where:{isDone : {_eq : true} }){
+        id,
+        objectId,
+        userId,
+        grade,
+        isDone,
+        path,
+        eventId,
+        campus,
+        groupId
+    }  
+    result {
+        id
+      }
+    
   }
 `;
-const graphqlQueryTransaction = `
-    query{
-        transaction(where: {userId:{ _eq: ${userId} }}){
-            id,
-            type,
-            amount,
-            objectId,
-            userId
-        }  
-    }
-`
-
 
 const GraphqlData = () => {
     fetch(endpointGraphql, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ query: graphqlQueryUser })
-        })
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ query: graphqlQueryUser })
+    })
         .then(response => response.json())
         .then(data => {
             // Récupérer l'id de l'utilisateur
@@ -41,37 +53,15 @@ const GraphqlData = () => {
             let login = data.data.user[0].login;
             let profile = document.getElementById("login")
             profile.textContent = login
-                // Mettre à jour le deuxième query avec l'id de l'utilisateur récupéré
-            const graphqlQueryTransaction = `
-                query {
-                    progress (where: {userId:{ _eq: ${userId} }}){
-                        id,
-                        objectId,
-                        userId,
-                        grade,
-                    }  
-                }
-            `;
-
-            // Exécuter le deuxième query
-            fetch(endpointGraphql, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ query: graphqlQueryTransaction })
-                })
-                .then(response => response.json())
-                .then(transactionData => {
-                    // let amount = transactionData.data.transaction[0].amount
-                    console.log('Reponse GraphQL transaction:', transactionData.data.progress);
-                    // let xp = document.getElementById("xp")
-                    // xp.textContent = amount
-                })
-                .catch(error => {
-                    console.error('Erreur lors de la requête GraphQL transaction:', error);
-                });
+            let amount = data.data.transaction[0].amount
+            console.log('Reponse GraphQL transaction:', data.data.transaction);
+            let xp = document.getElementById("xp")
+            xp.textContent = amount
+            var res=0;
+            data.data.transaction.forEach(e => {
+                res += e.amount
+            });
+            console.log(res);
         })
         .catch(error => {
             console.error('Erreur lors de la requête GraphQL user:', error);
