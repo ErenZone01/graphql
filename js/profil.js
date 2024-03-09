@@ -8,17 +8,20 @@ const graphqlQueryUser = `
   query {
     user {
         id,
-        login
+        login,
+        profile,
+        attrs
     }  
-    transaction(where:{type : {_eq : xp} }){
+    transaction(where: {type: {_eq: "xp"}, path: {_like: "/dakar/div-01%"}}) {
         id,
         type,
         amount,
         objectId,
         userId,
         path,
-        eventId
-    }  
+        eventId,
+        attrs
+      } 
     progress(where:{isDone : {_eq : true} }){
         id,
         objectId,
@@ -32,8 +35,13 @@ const graphqlQueryUser = `
     }  
     result {
         id
-      }
-    
+    }
+    object(where: {type :{_eq : project}}){
+        id,
+        name,
+        type,
+        attrs,
+    }
   }
 `;
 
@@ -52,15 +60,17 @@ const GraphqlData = () => {
             userId = data.data.user[0].id;
             let login = data.data.user[0].login;
             let profile = document.getElementById("login")
-            profile.textContent = login
-            let amount = data.data.transaction[0].amount
+            profile.textContent = "Login : "+login
             console.log('Reponse GraphQL transaction:', data.data.transaction);
-            let xp = document.getElementById("xp")
-            xp.textContent = amount
             var res=0;
             data.data.transaction.forEach(e => {
-                res += e.amount
+                var tab = e.path.split('/')
+                if (tab.length == 4){
+                    res += e.amount
+                }
             });
+            let xp = document.getElementById("xp")
+            xp.textContent = res + "xp"
             console.log(res);
         })
         .catch(error => {

@@ -2,3 +2,10 @@ body {
     display: flex;
     justify-content: center;
 }
+
+#profil{
+    width: 50%;
+    height:50%;
+    border-style: groove;
+    border-color: black;
+}
