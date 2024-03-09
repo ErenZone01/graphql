@@ -59,19 +59,18 @@ const GraphqlData = () => {
             // Récupérer l'id de l'utilisateur
             userId = data.data.user[0].id;
             let login = data.data.user[0].login;
-            let profile = document.getElementById("login")
-            profile.textContent = "Login : "+login
+            let profile = document.getElementById("username")
+            profile.textContent =login
             console.log('Reponse GraphQL transaction:', data.data.transaction);
             var res=0;
             data.data.transaction.forEach(e => {
                 var tab = e.path.split('/')
-                if (tab.length == 4){
+                if (tab.length <= 5){
                     res += e.amount
                 }
             });
-            let xp = document.getElementById("xp")
-            xp.textContent = res + "xp"
-            console.log(res);
+            let xp = document.getElementById("xpUser")
+            xp.textContent = res
         })
         .catch(error => {
             console.error('Erreur lors de la requête GraphQL user:', error);

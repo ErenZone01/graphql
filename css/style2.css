@@ -1,11 +1,33 @@
-body {
+nav {
     display: flex;
-    justify-content: center;
+    justify-content:space-between;
+}
+
+.container{
+    width:100%
 }
 
 #profil{
-    width: 50%;
-    height:50%;
+    display: flex;
+    justify-content:center;
+    flex-direction: column;
+    gap: 10%;
+    width: 20%;
+    height:150px;
+    padding: 3%;
     border-style: groove;
     border-color: black;
+}
+
+span{
+    font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+    font-weight: bolder;
+}
+
+.btn {
+    font-size: 130%;
+    font-weight: bolder;
+    padding: 8px;
+    opacity: 100%;
+    font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
 }
