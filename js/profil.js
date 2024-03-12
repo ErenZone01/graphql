@@ -1,80 +1,240 @@
 var endpointGraphql = "https://learn.zone01dakar.sn/api/graphql-engine/v1/graphql";
 var token = localStorage.getItem("token");
-var userId;
-console.log("token : ", token);
-
 //test queryGraphql
 const graphqlQueryUser = `
-  query {
-    user {
+query {
+    user{
         id,
         login,
         profile,
         attrs
     }  
-    transaction(where: {type: {_eq: "xp"}, path: {_like: "/dakar/div-01%"}}) {
+
+    transaction(where: {type: {_eq: "xp"}, eventId:{_eq:56}},order_by:{createdAt:asc}){
         id,
-        type,
         amount,
-        objectId,
-        userId,
         path,
-        eventId,
-        attrs
-      } 
-    progress(where:{isDone : {_eq : true} }){
-        id,
-        objectId,
-        userId,
-        grade,
-        isDone,
-        path,
-        eventId,
-        campus,
-        groupId
-    }  
-    result {
-        id
+        createdAt,
+      }
+
+    xp: transaction_aggregate(where: {type: {_eq: "xp"}, eventId:{_eq:56}}) {
+        aggregate{
+            sum{
+            amount
+            }
+        }
+  	}
+
+    up_sum: transaction_aggregate(where: {type: {_eq: "up"}, path: {_like: "/dakar/div-01%"}}) {
+        aggregate {
+          sum {
+            amount
+          }
+        }
     }
-    object(where: {type :{_eq : project}}){
-        id,
-        name,
-        type,
-        attrs,
+
+    down_sum: transaction_aggregate(where: {type: {_eq: "down"}, path: {_like: "/dakar/div-01%"}}) {
+        aggregate {
+          sum {
+            amount
+          }
+        }
     }
-  }
+      grade:  transaction(where: {type: {_eq: "level"}, path: {_like: "/dakar/div-01%"}}, order_by: {id: desc}, limit: 1) {
+        amount
+      }
+      fail : audit (where:{grade:{_lt : 1}}, order_by:{createdAt:asc}){
+        createdAt,
+        auditorId,
+        grade 
+      }
+       pass : audit (where:{grade:{_gte : 1}}, order_by:{createdAt:asc}){
+        createdAt,
+        auditorId,
+        grade
+      }
+}
 `;
+
+const ConvertXp = (xp) => {
+    if (xp < 1000) {
+        return (xp).toString() + "B"
+    } else if (xp < 1000000) {
+        return (Math.round(xp * 0.001)).toString() + "KB"
+    } else {
+        return (Math.round(xp * 0.0001)).toString() + "MB"
+    }
+}
+
 
 const GraphqlData = () => {
     fetch(endpointGraphql, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ query: graphqlQueryUser })
-    })
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ query: graphqlQueryUser })
+        })
         .then(response => response.json())
         .then(data => {
-            // Récupérer l'id de l'utilisateur
-            userId = data.data.user[0].id;
-            let login = data.data.user[0].login;
-            let profile = document.getElementById("username")
-            profile.textContent =login
-            console.log('Reponse GraphQL transaction:', data.data.transaction);
-            var res=0;
-            data.data.transaction.forEach(e => {
-                var tab = e.path.split('/')
-                if (tab.length <= 5){
-                    res += e.amount
+            let fail = [];
+            let pass = [];
+
+            data.data.fail.forEach(e => {
+                if (e.auditorId == data.data.user[0].id) {
+                    fail.push(e)
                 }
             });
+            data.data.pass.forEach(e => {
+                if (e.auditorId == data.data.user[0].id) {
+                    pass.push(e)
+                }
+            });
+
+            // Appel de la fonction pour dessiner le diagramme
+            let tab = changeToPourcent([fail.length, pass.length])
+            drawPieChart(tab, 150, 150, 100);
+            let NameProject = [];
+            let amount = []
+            data.data.transaction.forEach((e) => {
+                let tab = e.path.split("/")
+                amount.push(e.amount)
+                NameProject.push(tab[tab.length - 1])
+            })
+            let tab2 = changeToPourcent(amount)
+                // Exemple de données
+            const datas = [];
+            NameProject.forEach((e, i) => {
+                datas.push({ label: e, value: tab2[i] })
+            })
+
+            // Appel de la fonction pour dessiner le diagramme en barres
+            drawBarChart(datas, 20, -200, 550, 400);
+
+            // information talent
+            let profile = document.getElementById("username")
+            let grade = document.getElementById("grade")
+            let audit = document.getElementById("audit")
             let xp = document.getElementById("xpUser")
-            xp.textContent = res
+
+            profile.textContent = data.data.user[0].login
+            xp.textContent = ConvertXp(data.data.xp.aggregate.sum.amount);
+            audit.textContent = (data.data.up_sum.aggregate.sum.amount / data.data.down_sum.aggregate.sum.amount).toFixed(1);
+            grade.textContent = data.data.grade[0].amount;
+
+            //information personnelle
+            let prenom = document.getElementById("Prenom")
+            let nom = document.getElementById("Nom")
+            let age = document.getElementById("Age")
+            let email = document.getElementById("Email")
+            prenom.textContent = data.data.user[0].attrs.firstName
+            nom.textContent = data.data.user[0].attrs.lastName
+            age.textContent = data.data.user[0].attrs.age
+            email.textContent = data.data.user[0].attrs.email
         })
         .catch(error => {
             console.error('Erreur lors de la requête GraphQL user:', error);
         });
 }
 
-GraphqlData()
+const changeToPourcent = (tab) => {
+    // Calcul de la somme des deux nombres
+    let total = 0;
+    let newTab = [];
+    tab.forEach((e) => {
+        total += Math.round(e)
+    });
+    tab.forEach((e) => {
+        newTab.push((Math.round(e) / total) * 100)
+    });
+
+    return newTab
+}
+
+// Fonction pour dessiner le diagramme circulaire
+function drawPieChart(data, cx, cy, radius) {
+    let totalPercentage = 0;
+    data.forEach(item => totalPercentage += item);
+
+    let startAngle = -Math.PI / 2; // Angle de départ
+    var i = 0;
+
+    data.forEach(item => {
+        const endAngle = startAngle + (item / totalPercentage) * (Math.PI * 2); // Angle de fin
+        const largeArcFlag = item > 50 ? 1 : 0; // Drapeau pour spécifier si l'arc est supérieur à 180 degrés
+
+        // Calcul des coordonnées de début et de fin de l'arc
+        const startX = cx + Math.cos(startAngle) * radius;
+        const startY = cy + Math.sin(startAngle) * radius;
+        const endX = cx + Math.cos(endAngle) * radius;
+        const endY = cy + Math.sin(endAngle) * radius;
+
+        // Construction du chemin SVG pour l'arc
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", `M ${cx} ${cy} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${endX} ${endY} Z`);
+        path.setAttribute("fill", getRandomColor()); // Couleur aléatoire pour chaque portion
+
+        document.getElementById("pie-chart").appendChild(path);
+
+        // Calcul du point central de l'arc
+        const midAngle = startAngle + (endAngle - startAngle) / 2;
+        const midX = cx + Math.cos(midAngle) * (radius / 2);
+        const midY = cy + Math.sin(midAngle) * (radius / 2);
+
+        // Création de l'élément texte
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", midX);
+        label.setAttribute("y", midY);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("dominant-baseline", "central");
+        if (i == 0) {
+            label.textContent = "F";
+        } else {
+            label.textContent = "P";
+        }
+        i++;
+        document.getElementById("pie-chart").appendChild(label);
+
+        startAngle = endAngle; // Met à jour l'angle de départ pour la prochaine portion
+    });
+}
+
+// Fonction pour générer une couleur aléatoire
+function getRandomColor() {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16);
+}
+
+function drawBarChart(data, x, y, width, height) {
+    // Calcul de la somme totale des valeurs
+    const total = data.reduce((acc, item) => acc + item.value, 0);
+
+    // Calcul de la largeur de chaque barre
+    const barWidth = (width / data.length);
+
+    // Dessine chaque barre et ajoute le texte correspondant
+    data.forEach((item, index) => {
+        // Calcul de la hauteur de la barre en fonction du pourcentage de la valeur
+        const barHeight = ((item.value / total) * height);
+
+        // Création de l'élément rect pour la barre
+        const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bar.setAttribute("x", x + index * barWidth);
+        bar.setAttribute("y", y + (height - barHeight));
+        bar.setAttribute("width", barWidth);
+        bar.setAttribute("height", barHeight);
+        bar.setAttribute("fill", getRandomColor());
+        document.getElementById("bar-chart").appendChild(bar);
+
+        // Création de l'élément texte pour afficher la valeur
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", x + index * barWidth + barWidth / 2);
+        label.setAttribute("y", y + (height - barHeight) - 5);
+        label.setAttribute("text-anchor", "middle");
+        label.textContent = item.label;
+        label.style = "font-size:3px"
+        document.getElementById("bar-chart").appendChild(label);
+    });
+}
+
+GraphqlData();

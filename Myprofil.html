@@ -12,18 +12,31 @@
     <div class="container">
         <nav>
             <div id="profil">
+                <h1>Information Talent</h1>
                 <div id="login">Login : <span id="username"></span></div>
-                <div id="xp">xp : <span id="xpUser"></span>xp</div>
-                <div id="grade">Grade : <span id="grade"></span></div>
-                <div id="audit">Audit : <span id="audit"></span></div>
-                <div id="skills">Skills : <span id="skills"></span></div>
+                <div id="xp">Xp : <span id="xpUser"></span></div>
+                <div>Grades : <span id="grade"></span></div>
+                <div>Audits : <span id="audit"></span></div>
+            </div>
+            <div id="profil">
+                <h1>Information Personnelle</h1>
+                <div>Prenom : <span id="Prenom"></span></div>
+                <div>Nom : <span id="Nom"></span></div>
+                <div>Age : <span id="Age"></span></div>
+                <div>Email : <span id="Email"></span></div>
             </div>
             <div class="boutton">
-                <button class="btn">Log out</button>
+                <button class="btn"><a href="/index.html">Log out</a></button>
             </div>
         </nav>
         <div class="graph">
-            graph
+            <div>
+                <legend>F : Fail<br>P : Pass</legend>
+                <svg id="pie-chart" width="300" height="300"></svg>
+            </div>
+            <div>
+                <svg id="bar-chart"></svg>
+            </div>
         </div>
     </div>
     <script src="./js/profil.js"></script>
