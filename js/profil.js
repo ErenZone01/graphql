@@ -10,10 +10,11 @@ query {
         attrs
     }  
 
-    transaction(where: {type: {_eq: "xp"}, eventId:{_eq:56}},order_by:{createdAt:asc}){
+    transaction(where: {type: {_eq: "xp"}, eventId:{_eq:56}, path:{_nlike:"/dakar/div-01/checkpoint/%"}},order_by:{createdAt:asc}){
         id,
         amount,
         path,
+        eventId
         createdAt,
       }
 
@@ -65,17 +66,30 @@ const ConvertXp = (xp) => {
         return (Math.round(xp * 0.0001)).toString() + "MB"
     }
 }
+const changeToPourcent = (tab) => {
+    // Calcul de la somme des deux nombres
+    let total = 0;
+    let newTab = [];
+    tab.forEach((e) => {
+        total += Math.round(e)
+    });
+    tab.forEach((e) => {
+        newTab.push((Math.round(e) / total) * 100)
+    });
+
+    return newTab
+}
 
 
 const GraphqlData = () => {
     fetch(endpointGraphql, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({ query: graphqlQueryUser })
-        })
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ query: graphqlQueryUser })
+    })
         .then(response => response.json())
         .then(data => {
             let fail = [];
@@ -99,18 +113,20 @@ const GraphqlData = () => {
             let amount = []
             data.data.transaction.forEach((e) => {
                 let tab = e.path.split("/")
-                amount.push(e.amount)
-                NameProject.push(tab[tab.length - 1])
+                if (tab[tab.length -1] != "piscine-js-2"){
+                    amount.push(e.amount)
+                    NameProject.push(tab[tab.length - 1])
+                }
             })
             let tab2 = changeToPourcent(amount)
-                // Exemple de données
+            // Exemple de données
             const datas = [];
             NameProject.forEach((e, i) => {
                 datas.push({ label: e, value: tab2[i] })
             })
 
             // Appel de la fonction pour dessiner le diagramme en barres
-            drawBarChart(datas, 20, -200, 550, 400);
+            drawBarChart(datas, 50, 100, 250, 100);
 
             // information talent
             let profile = document.getElementById("username")
@@ -138,19 +154,6 @@ const GraphqlData = () => {
         });
 }
 
-const changeToPourcent = (tab) => {
-    // Calcul de la somme des deux nombres
-    let total = 0;
-    let newTab = [];
-    tab.forEach((e) => {
-        total += Math.round(e)
-    });
-    tab.forEach((e) => {
-        newTab.push((Math.round(e) / total) * 100)
-    });
-
-    return newTab
-}
 
 // Fonction pour dessiner le diagramme circulaire
 function drawPieChart(data, cx, cy, radius) {
@@ -173,7 +176,22 @@ function drawPieChart(data, cx, cy, radius) {
         // Construction du chemin SVG pour l'arc
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", `M ${cx} ${cy} L ${startX} ${startY} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${endX} ${endY} Z`);
+        let labels = "";
+        if (i == 0) {
+            labels = "Fail";
+        } else {
+            labels = "Pass";
+        }
+        path.id=labels
         path.setAttribute("fill", getRandomColor()); // Couleur aléatoire pour chaque portion
+
+        path.addEventListener("mouseover", function(){
+            mouseover(labels)
+        })
+        path.addEventListener("mouseout", function(){
+            mouseout(labels)
+        })
+
 
         document.getElementById("pie-chart").appendChild(path);
 
@@ -186,13 +204,12 @@ function drawPieChart(data, cx, cy, radius) {
         const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
         label.setAttribute("x", midX);
         label.setAttribute("y", midY);
+        label.id="label"+labels
         label.setAttribute("text-anchor", "middle");
         label.setAttribute("dominant-baseline", "central");
-        if (i == 0) {
-            label.textContent = "F";
-        } else {
-            label.textContent = "P";
-        }
+        label.textContent = labels;
+        label.style.display="none"
+       
         i++;
         document.getElementById("pie-chart").appendChild(label);
 
@@ -215,10 +232,18 @@ function drawBarChart(data, x, y, width, height) {
     // Dessine chaque barre et ajoute le texte correspondant
     data.forEach((item, index) => {
         // Calcul de la hauteur de la barre en fonction du pourcentage de la valeur
-        const barHeight = ((item.value / total) * height);
+        const barHeight = ((item.value / total) * height)*5;
 
         // Création de l'élément rect pour la barre
         const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        bar.id=item.label
+        bar.addEventListener("mouseover", function(){
+            mouseover(item.label)
+        })
+        bar.addEventListener("mouseout", function(){
+            mouseout(item.label)
+        })
+
         bar.setAttribute("x", x + index * barWidth);
         bar.setAttribute("y", y + (height - barHeight));
         bar.setAttribute("width", barWidth);
@@ -231,10 +256,24 @@ function drawBarChart(data, x, y, width, height) {
         label.setAttribute("x", x + index * barWidth + barWidth / 2);
         label.setAttribute("y", y + (height - barHeight) - 5);
         label.setAttribute("text-anchor", "middle");
+        label.id="label"+item.label;
         label.textContent = item.label;
-        label.style = "font-size:3px"
+        label.style = "font-size:3px; display:none"
         document.getElementById("bar-chart").appendChild(label);
     });
+}
+
+function mouseover(id){
+    let label = document.getElementById("label"+id)
+    if (label != null){
+        label.style="display:block; font-size:120%;"
+    }
+}
+function mouseout(id){
+    let label = document.getElementById("label"+id)
+    if (label != null){
+        label.style.display="none"
+    }
 }
 
 GraphqlData();
