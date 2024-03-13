@@ -1,5 +1,8 @@
 var endpointGraphql = "https://learn.zone01dakar.sn/api/graphql-engine/v1/graphql";
 var token = localStorage.getItem("token");
+if (token == null){
+    window.location.href = "index.html"
+}
 //test queryGraphql
 const graphqlQueryUser = `
 query {
@@ -9,15 +12,13 @@ query {
         profile,
         attrs
     }  
-
     transaction(where: {type: {_eq: "xp"}, eventId:{_eq:56}, path:{_nlike:"/dakar/div-01/checkpoint/%"}},order_by:{createdAt:asc}){
         id,
         amount,
         path,
         eventId
         createdAt,
-      }
-
+    }
     xp: transaction_aggregate(where: {type: {_eq: "xp"}, eventId:{_eq:56}}) {
         aggregate{
             sum{
@@ -25,7 +26,6 @@ query {
             }
         }
   	}
-
     up_sum: transaction_aggregate(where: {type: {_eq: "up"}, path: {_like: "/dakar/div-01%"}}) {
         aggregate {
           sum {
@@ -41,19 +41,19 @@ query {
           }
         }
     }
-      grade:  transaction(where: {type: {_eq: "level"}, path: {_like: "/dakar/div-01%"}}, order_by: {id: desc}, limit: 1) {
+    grade:  transaction(where: {type: {_eq: "level"}, path: {_like: "/dakar/div-01%"}}, order_by: {id: desc}, limit: 1) {
         amount
-      }
-      fail : audit (where:{grade:{_lt : 1}}, order_by:{createdAt:asc}){
+    }
+    fail : audit (where:{grade:{_lt : 1}}, order_by:{createdAt:asc}){
         createdAt,
         auditorId,
         grade 
-      }
-       pass : audit (where:{grade:{_gte : 1}}, order_by:{createdAt:asc}){
+    }
+    pass : audit (where:{grade:{_gte : 1}}, order_by:{createdAt:asc}){
         createdAt,
         auditorId,
         grade
-      }
+    }
 }
 `;
 
@@ -79,7 +79,6 @@ const changeToPourcent = (tab) => {
 
     return newTab
 }
-
 
 const GraphqlData = () => {
     fetch(endpointGraphql, {
@@ -151,9 +150,9 @@ const GraphqlData = () => {
         })
         .catch(error => {
             console.error('Erreur lors de la requête GraphQL user:', error);
+            window.location.href = "index.html"
         });
 }
-
 
 // Fonction pour dessiner le diagramme circulaire
 function drawPieChart(data, cx, cy, radius) {
@@ -182,16 +181,15 @@ function drawPieChart(data, cx, cy, radius) {
         } else {
             labels = "Pass";
         }
-        path.id=labels
+        path.id = labels;
         path.setAttribute("fill", getRandomColor()); // Couleur aléatoire pour chaque portion
 
-        path.addEventListener("mouseover", function(){
+        path.addEventListener("mouseover", function() {
             mouseover(labels)
-        })
-        path.addEventListener("mouseout", function(){
+        });
+        path.addEventListener("mouseout", function() {
             mouseout(labels)
-        })
-
+        });
 
         document.getElementById("pie-chart").appendChild(path);
 
@@ -204,12 +202,18 @@ function drawPieChart(data, cx, cy, radius) {
         const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
         label.setAttribute("x", midX);
         label.setAttribute("y", midY);
-        label.id="label"+labels
+        label.id = "label" + labels;
         label.setAttribute("text-anchor", "middle");
-        label.setAttribute("dominant-baseline", "central");
-        label.textContent = labels;
-        label.style.display="none"
-       
+        label.setAttribute("dominant-baseline", "middle");
+
+        // Calcul de l'angle de rotation
+        const angleDeg = (midAngle * 180) / Math.PI;
+
+        // Appliquer l'angle de rotation au texte
+        label.setAttribute("transform", `rotate(${angleDeg}, ${midX}, ${midY})`);
+
+        label.style = "display:none;";
+        label.textContent = labels + " " + Math.round(item) + "%";
         i++;
         document.getElementById("pie-chart").appendChild(label);
 
@@ -217,10 +221,20 @@ function drawPieChart(data, cx, cy, radius) {
     });
 }
 
+
 // Fonction pour générer une couleur aléatoire
 function getRandomColor() {
-    return '#' + Math.floor(Math.random() * 16777215).toString(16);
+    // Générer des composantes de couleur R, G, B dans une plage spécifique
+    const r = Math.floor(Math.random() * 200); // Valeur de rouge entre 0 et 200
+    const g = Math.floor(Math.random() * 200); // Valeur de vert entre 0 et 200
+    const b = Math.floor(Math.random() * 200); // Valeur de bleu entre 0 et 200
+
+    // Convertir les composantes RGB en format hexadécimal
+    const color = '#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + b.toString(16).padStart(2, '0');
+
+    return color;
 }
+
 
 function drawBarChart(data, x, y, width, height) {
     // Calcul de la somme totale des valeurs
@@ -238,7 +252,7 @@ function drawBarChart(data, x, y, width, height) {
         const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
         bar.id=item.label
         bar.addEventListener("mouseover", function(){
-            mouseover(item.label)
+            mouseOverBar(item.label)
         })
         bar.addEventListener("mouseout", function(){
             mouseout(item.label)
@@ -257,16 +271,28 @@ function drawBarChart(data, x, y, width, height) {
         label.setAttribute("y", y + (height - barHeight) - 5);
         label.setAttribute("text-anchor", "middle");
         label.id="label"+item.label;
-        label.textContent = item.label;
+        label.textContent = item.label + " " + Math.round(item.value) + "%";
         label.style = "font-size:3px; display:none"
         document.getElementById("bar-chart").appendChild(label);
     });
 }
-
 function mouseover(id){
     let label = document.getElementById("label"+id)
     if (label != null){
-        label.style="display:block; font-size:120%;"
+        label.style.display="block";
+        label.style.fontSize="90%";
+        label.style.fontWeight="bolder";
+        // label.style.zIndex= 7
+        console.log(label.textContent)
+    }
+}
+function mouseOverBar(id){
+    let label = document.getElementById("label"+id)
+    if (label != null){
+        label.style.display="block";
+        label.style.fontSize="90%";
+        label.style.fontWeight="bolder";
+        label.setAttribute("x", 100);
     }
 }
 function mouseout(id){
@@ -274,6 +300,10 @@ function mouseout(id){
     if (label != null){
         label.style.display="none"
     }
+}
+function Logout(){
+    localStorage.removeItem('token');
+    window.location.href="index.html"
 }
 
 GraphqlData();

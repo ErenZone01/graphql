@@ -64,3 +64,14 @@ span {
     background-color: rgba(255, 255, 255, 0.623);
 }
 
+.fp {
+    border-right: 1px solid black; /* Ajouter une bordure à droite */
+    padding-right: 20px; /* Ajouter un espacement entre la bordure et le contenu */
+}
+
+/* Style supplémentaire pour les divs si nécessaire */
+.fp, .xp {
+    flex: 1; /* Permettre aux divs de prendre le même espace disponible */
+    padding: 10px; /* Ajouter un espacement interne */
+    width: 50%;
+}
